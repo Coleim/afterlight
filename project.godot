@@ -3,7 +3,7 @@ config_version=5
 [application]
 
 config/name="AFTERLIGHT - Prototype isometrique"
-run/main_scene="res://scenes/main.tscn"
+run/main_scene="res://scenes/sandbox.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 
 [display]

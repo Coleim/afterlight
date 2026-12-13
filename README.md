@@ -1,27 +1,24 @@
-# AFTERLIGHT — prototype isométrique 2D (Godot 4.7)
+# AFTERLIGHT — bac à sable isométrique
 
-Lancer : ouvrir le dossier dans Godot 4.7 et appuyer sur F5 (scène `scenes/main.tscn`).
-Contrôles : ZQSD / flèches. F1 : affiche collisions (vert), occluders (magenta), segments de base (jaune).
-Test headless : `godot --headless --path . -s scripts/test_prototype.gd`
+Scène : `scenes/sandbox.tscn` (F5 pour lancer, flèches pour bouger).
 
-## Structure
-- `scenes/main.tscn` : Room + Player + HUD
-- `scenes/environment/` : `room.tscn`, `wall.tscn/.gd`, `floor.gd` (TileMapLayer iso généré en code)
-- `scenes/player/` : joueur (origine = pieds)
-- `scenes/lighting/` : `light_source` (PointLight2D + texture radiale générée)
-- `scripts/` : `depth_sorter.gd`, `debug_overlay.gd`, `iso.gd`, test
+```
+Main (Node2D)            y_sort_enabled = true
+├── Floor (TileMapLayer) z_index = -10, tileset: tilesets/floor_tileset.tres
+├── Walls (TileMapLayer) y_sort_enabled = true, tileset: tilesets/walls_tileset.tres
+└── Player (CharacterBody2D)
+```
 
-## Choix techniques
-- Grille : tileset `assets/iso_tileset` en projection 2:1 (cellule 32x16, axes (2,1) et (2,-1)). Les murs diagonaux suivent ces axes.
-- Mur = segment de base A→B + épaisseur + hauteur. `wall.gd` (@tool) génère visuel, collision et occluder séparément (cases `auto_*` pour éditer à la main).
-- Profondeur : pour chaque mur, comparaison du Y du joueur avec celui du point le plus proche du segment de base. Le mur prend `z_index` joueur ±1. Pas de découpage, la collision n'est jamais touchée.
-- Un Y-Sort seul échoue sur les murs longs/diagonaux : un seul point d'origine ne convient pas.
-- Caisse = mur court épais.
+## Devant / derrière
+- `Main` et `Walls` ont `y_sort_enabled`. Godot trie alors chaque **tuile de mur** et le **joueur** par leur Y.
+- Le joueur a son origine aux pieds. Chaque tuile de mur a son pied sur le centre de sa cellule (`texture_origin`).
+- Un mur long = plusieurs tuiles, donc chaque morceau est trié séparément : aucun script.
+- Le sol est à `z_index = -10` pour toujours rester dessous.
 
-## Limites
-- Tri par paire (mur, joueur) : deux murs visuellement qui se chevauchent sont départagés par l'ordre de l'arbre. Il faudrait alors découper le visuel.
-- Murs droits, hauteur constante, caméra fixe.
-- Un seul joueur trié ; d'autres entités mobiles demanderaient d'étendre `depth_sorter.gd`.
-- Les ombres viennent de l'emprise au sol, pas de la hauteur du mur.
-- Actions `move_*` créées en code (`player.gd`), pas `ui_*`.
-- Le joueur est teinté par les lumières (rouge dans la zone rouge).
+## Murs
+- Une tuile de mur fait 32 px de large = 2 cellules : peindre **une cellule sur deux** le long du mur.
+- Colonne 0 du tileset : mur selon l'axe (2,1). Colonne 1 : axe (2,-1). Chaque ligne = un style.
+- Collision : polygone dessiné dans le TileSet (couche physique 0), emprise au sol uniquement.
+
+## Assets
+`assets/walls_floors/` : pack « Modular walls & floors » de Kipperfalcon. Redistribution interdite, donc ignoré par git.
